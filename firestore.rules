@@ -1,0 +1,76 @@
+// Publish these after any change: Firebase console > Firestore Database > Rules > paste > Publish.
+// The shop reads products, categories and settings without signing in, so those three must stay public-read.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Add every person who may manage the shop here (lowercase Gmail addresses), then Publish.
+    // Keep the same list in VITE_ADMIN_EMAIL (comma separated) so the admin screen lets them in.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'kalekarsanket005@gmail.com'
+          // , 'second.person@gmail.com'
+        ];
+    }
+    // A review a customer posts from the shop. Only these exact fields, and always visible + unverified;
+    // the admin can then hide, edit or delete it (isAdmin() can write anything).
+    function validCustomerReview() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['productId', 'productName', 'name', 'rating', 'text', 'visible', 'verified', 'source', 'createdAt'])
+        && d.keys().hasAll(['productId', 'productName', 'name', 'rating', 'text', 'visible', 'verified', 'source', 'createdAt'])
+        && d.productId is string && d.productId.size() > 0 && d.productId.size() <= 128
+        && d.productName is string && d.productName.size() <= 180
+        && d.name is string && d.name.size() >= 1 && d.name.size() <= 80
+        && d.rating is int && d.rating >= 1 && d.rating <= 5
+        && d.text is string && d.text.size() >= 3 && d.text.size() <= 1000
+        && d.visible == true && d.verified == false && d.source == 'customer'
+        && d.createdAt == request.time;
+    }
+    function validReviewContact() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['reviewId', 'email', 'createdAt'])
+        && d.reviewId is string && d.reviewId.size() > 0 && d.reviewId.size() <= 128
+        && d.email is string && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') && d.email.size() <= 120
+        && d.createdAt == request.time;
+    }
+    // Reviews: the shop reads only the visible ones. Anyone may post a valid one. Everything else is admin only.
+    match /stores/main/reviews/{id} {
+      allow read: if resource.data.visible == true || isAdmin();
+      allow create: if validCustomerReview();
+    }
+    // Customer emails: anyone may add one with their review, but ONLY the admin can read it (via the rule at the bottom).
+    match /stores/main/reviewContacts/{id} {
+      allow create: if validReviewContact() && id == request.resource.data.reviewId;
+    }
+    match /stores/main/products/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.name is string
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.get('giftPrice', 0) is int
+        && request.resource.data.get('giftPrice', 0) >= 0
+        && request.resource.data.get('shippingPrice', 0) is int
+        && request.resource.data.get('shippingPrice', 0) >= 0;
+      allow delete: if isAdmin();
+    }
+    match /stores/main/categories/{id} {
+      allow read: if true;
+    }
+    // Store-wide details the shop shows (WhatsApp number, contact email). Only the admin can change them.
+    match /stores/main/settings/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['ownerId', 'whatsapp', 'email', 'updatedAt'])
+        && request.resource.data.whatsapp is string
+        && request.resource.data.whatsapp.matches('^([0-9]{11,15})?$')
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 120;
+      allow delete: if isAdmin();
+    }
+    match /stores/main/{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

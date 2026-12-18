@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+@theme {
+  --color-deep-peacock-teal: #17464A;
+  --color-on-deep-peacock-teal: #FFFFFF;
+  --color-muted-sage-green: #718477;
+  --color-terracotta: #91433D;
+  --color-on-terracotta: #FFFFFF;
+  --color-antique-gold: #B99B60;
+  --color-warm-beige: #E5D8BB;
+  --color-on-warm-beige: #292B2A;
+  --color-charcoal: #292B2A;
+  --color-primary: #17464A;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #F4FEFF;
+  --color-on-primary-container: #01363A;
+  --color-secondary: #91433D;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #FFEDEB;
+  --color-on-secondary-container: #5A1A17;
+  --color-tertiary: #718477;
+  --color-on-tertiary: #161616;
+  --color-tertiary-container: #E1F6E6;
+  --color-on-tertiary-container: #23342A;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #292B2A;
+  --color-on-surface-muted: #5D5F5F;
+  --color-surface-container-low: #FCFCFC;
+  --color-surface-container: #F0F1F0;
+  --color-outline: #DCE4E4;
+  --color-outline-strong: #8F9191;
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-headline: "Playfair Display", Georgia, serif;
+  --font-title: "Outfit", system-ui, sans-serif;
+  --font-body: "Outfit", system-ui, sans-serif;
+  --font-label: "Outfit", system-ui, sans-serif;
+  --font-accent: "Pangolin", cursive, sans-serif;
+
+  --radius-none: 0px;
+  --radius-sm: 6px;
+  --radius-DEFAULT: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+}
+
+.text-display-lg {
+  font-size: 50px;
+  line-height: 56px;
+  letter-spacing: -1px;
+  font-weight: 700;
+}
+
+.text-headline-md {
+  font-size: 30px;
+  line-height: 38px;
+  letter-spacing: -0.25px;
+  font-weight: 600;
+}
+
+.text-title-lg {
+  font-size: 22px;
+  line-height: 30px;
+  letter-spacing: 0px;
+  font-weight: 600;
+}
+
+.text-title-md {
+  font-size: 19px;
+  line-height: 26px;
+  letter-spacing: 0px;
+  font-weight: 600;
+}
+
+.text-body-md {
+  font-size: 16px;
+  line-height: 25px;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-body-sm {
+  font-size: 14px;
+  line-height: 21px;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-label-lg {
+  font-size: 15px;
+  line-height: 21px;
+  letter-spacing: 0.25px;
+  font-weight: 600;
+}
+
+.text-label-sm {
+  font-size: 13px;
+  line-height: 17px;
+  letter-spacing: 0.5px;
+  font-weight: 500;
+}
+
+/* Base size for any text that has no size class (inputs, selects, plain paragraphs). */
+body { font-size: 16px; }
+
+/* Mobile navigation drawer (same motion as the shop) */
+@keyframes drawerIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.animate-drawer-in { animation: drawerIn 280ms cubic-bezier(0.2, 0, 0, 1); }
+.animate-fade-in { animation: fadeIn 280ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-drawer-in, .animate-fade-in { animation: none; }
+}
+
+/* Phones zoom into inputs smaller than 16px, so keep them at 16px. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
