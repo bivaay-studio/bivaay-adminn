@@ -98,6 +98,16 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [products, reviews]);
 
+  const liveIds = useMemo(() => new Set(products.map((p) => p.id)), [products]);
+
+  // Product list for the Add / Edit form: only products that still exist.
+  // When editing an old review whose product was deleted, keep that one product so the field still shows it.
+  const formProductOptions = useMemo(() => {
+    const list: Array<[string, string]> = products.map((p) => [p.id, p.name] as [string, string]);
+    if (editing && !liveIds.has(editing.productId)) list.push([editing.productId, `${editing.productName || editing.productId} (deleted product)`]);
+    return list.sort((a, b) => a[1].localeCompare(b[1]));
+  }, [products, liveIds, editing]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return reviews
@@ -147,6 +157,10 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
 
   const save = async () => {
     if (!draft || unchanged) return;
+    if (!editing && !liveIds.has(draft.productId)) {
+      setFormError('Choose a product that still exists.');
+      return;
+    }
 
     setSaving(true);
     setFormError('');
@@ -233,7 +247,7 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
         <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap">
           <select aria-label="Filter by product" value={productFilter} onChange={(e) => reset(() => setProductFilter(e.target.value))} className="col-span-2 min-w-0 rounded-full border border-outline bg-surface px-4 py-2 md:max-w-xs">
             <option value="all">All products</option>
-            {productOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            {productOptions.map(([id, name]) => <option key={id} value={id}>{liveIds.has(id) ? name : `${name} (deleted)`}</option>)}
           </select>
           <select aria-label="Filter by status" value={statusFilter} onChange={(e) => reset(() => setStatusFilter(e.target.value))} className="rounded-full border border-outline bg-surface px-4 py-2">
             <option value="all">All status</option>
@@ -334,13 +348,13 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
               <select
                 value={draft.productId}
                 onChange={(e) => {
-                  const picked = productOptions.find(([id]) => id === e.target.value);
-                  setDraft({ ...draft, productId: e.target.value, productName: picked?.[1] ?? '' });
+                  const picked = products.find((p) => p.id === e.target.value);
+                  setDraft({ ...draft, productId: e.target.value, productName: picked?.name ?? (editing && editing.productId === e.target.value ? editing.productName : '') });
                 }}
                 className={fieldClass}
               >
                 <option value="">Choose a product...</option>
-                {productOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                {formProductOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
 
@@ -404,4 +418,4 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
       )}
     </section>
   );
-};  
+};
