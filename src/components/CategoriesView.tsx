@@ -9,13 +9,14 @@ interface Props {
   products: Product[];
   onCreateCategory: (name: string, image: string) => Promise<Category>;
   onSetImage: (id: string, image: string) => Promise<void>;
-  onDeleteCategory: (category: Category, moveTo: string) => Promise<void>;
+  onDeleteCategory: (category: Category, moveTo: string, deleteProducts?: boolean) => Promise<void>;
   onNotify: (msg: string, error?: boolean) => void;
 }
 
 export const CategoriesView = ({ categories, products, onCreateCategory, onSetImage, onDeleteCategory, onNotify }: Props) => {
   const [target, setTarget] = useState<Category | null>(null);
-  const [step, setStep] = useState(1);
+  // ask = "delete the products too?"; sure = final confirm for deleting category + products; move = pick another category.
+  const [step, setStep] = useState<'ask' | 'sure' | 'move'>('ask');
   const [moveTo, setMoveTo] = useState('');
   const [busy, setBusy] = useState(false);
   // Newest first by default, so a category you just created is at the top.
@@ -38,21 +39,27 @@ export const CategoriesView = ({ categories, products, onCreateCategory, onSetIm
 
   const close = () => {
     setTarget(null);
-    setStep(1);
+    setStep('ask');
     setMoveTo('');
   };
 
   const confirm = async () => {
     if (!target) return;
-    if (count && step === 1) return setStep(2);
-    if (count && !destination) {
+    // Products inside: first ask whether to delete them too.
+    if (count && step === 'ask') return setStep('sure');
+    if (count && step === 'move' && !destination) {
       onNotify('Create another category first, so these products have somewhere to go.', true);
       return close();
     }
     setBusy(true);
     try {
-      await onDeleteCategory(target, count ? destination : '');
-      onNotify(`Category "${target.name}" deleted.`);
+      if (count && step === 'sure') {
+        await onDeleteCategory(target, '', true);
+        onNotify(`Category "${target.name}" and its ${count} product(s) deleted.`);
+      } else {
+        await onDeleteCategory(target, count ? destination : '', false);
+        onNotify(count ? `Category "${target.name}" deleted. ${count} product(s) moved to "${destination}".` : `Category "${target.name}" deleted.`);
+      }
       close();
     } catch (err) {
       onNotify(friendly(err), true);
@@ -101,23 +108,43 @@ export const CategoriesView = ({ categories, products, onCreateCategory, onSetIm
           </div>
         ))}
       </div>
-      {target && (
-        <Modal danger busy={busy} title={step === 1 ? 'Delete category?' : 'This category has products'} confirmLabel={count && step === 1 ? 'Yes, continue' : 'Delete category'} onConfirm={confirm} onCancel={close}>
-          {step === 1 ? (
-            <p>Are you sure you want to delete &ldquo;{target.name}&rdquo;?</p>
-          ) : (
-            <>
-              <p className="font-semibold text-red-700">{count} product(s) are in &ldquo;{target.name}&rdquo;. They will not be deleted.</p>
-              {others.length ? (
-                <label className="flex flex-col gap-1">
-                  Move them to
-                  <select value={destination} onChange={(e) => setMoveTo(e.target.value)} className="rounded-md border border-outline p-2">
-                    {others.map((c) => <option key={c.id}>{c.name}</option>)}
-                  </select>
-                </label>
-              ) : <p>Create another category first.</p>}
-            </>
-          )}
+      {target && !count && (
+        <Modal danger busy={busy} title="Delete category?" confirmLabel="Delete category" onConfirm={confirm} onCancel={close}>
+          <p>Are you sure you want to delete &ldquo;{target.name}&rdquo;?</p>
+        </Modal>
+      )}
+      {target && count > 0 && step === 'ask' && (
+        <Modal
+          danger
+          busy={busy}
+          title="This category has products"
+          confirmLabel="Yes, delete them"
+          secondaryLabel={others.length ? 'No, move them' : undefined}
+          onSecondary={() => setStep('move')}
+          onConfirm={confirm}
+          onCancel={close}
+        >
+          <p className="font-semibold text-red-700">{count} product(s) are in &ldquo;{target.name}&rdquo;.</p>
+          <p>Do you want to delete these products too?</p>
+          {!others.length && <p className="font-body text-body-sm text-on-surface-muted">This is your only category, so the products cannot be moved. Create another category first if you want to keep them.</p>}
+        </Modal>
+      )}
+      {target && count > 0 && step === 'sure' && (
+        <Modal danger busy={busy} title="Are you sure?" confirmLabel="Yes, delete everything" onConfirm={confirm} onCancel={close}>
+          <p>
+            This will permanently delete the category &ldquo;{target.name}&rdquo; and its <strong>{count} product(s)</strong>. This cannot be undone.
+          </p>
+        </Modal>
+      )}
+      {target && count > 0 && step === 'move' && (
+        <Modal danger busy={busy} title="Move products" confirmLabel="Move & delete category" onConfirm={confirm} onCancel={close}>
+          <p>The {count} product(s) in &ldquo;{target.name}&rdquo; will be kept and moved.</p>
+          <label className="flex flex-col gap-1">
+            Move them to
+            <select value={destination} onChange={(e) => setMoveTo(e.target.value)} className="rounded-md border border-outline p-2">
+              {others.map((c) => <option key={c.id}>{c.name}</option>)}
+            </select>
+          </label>
         </Modal>
       )}
     </section>

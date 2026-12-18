@@ -132,23 +132,21 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
     setFormError('');
   };
 
-    const save = async () => {
-    if (!draft) return;
-    if (
-      editing &&
-      draft.productId === editing.productId &&
-      draft.name.trim() === editing.name &&
-      draft.text.trim() === editing.text &&
-      draft.city.trim() === editing.city &&
-      draft.email.trim() === editing.email &&
-      draft.rating === editing.rating &&
-      draft.visible === editing.visible &&
-      draft.verified === editing.verified
-    ) {
-      onNotify('No changes to save.');
-      closeForm();
-      return;
-    }
+  // Editing an existing review with nothing changed: Save stays disabled, like the product form.
+  const unchanged =
+    !!editing &&
+    !!draft &&
+    draft.productId === editing.productId &&
+    draft.name.trim() === editing.name.trim() &&
+    draft.text.trim() === editing.text.trim() &&
+    draft.city.trim() === editing.city.trim() &&
+    draft.email.trim() === editing.email.trim() &&
+    draft.rating === editing.rating &&
+    draft.visible === editing.visible &&
+    draft.verified === editing.verified;
+
+  const save = async () => {
+    if (!draft || unchanged) return;
 
     setSaving(true);
     setFormError('');
@@ -385,10 +383,11 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
             </div>
 
             {formError && <Notice>{formError}</Notice>}
+            {unchanged && <p className="font-body text-body-sm text-on-surface-muted">No changes yet, so there is nothing to save.</p>}
 
             <div className="flex justify-end gap-3">
               <button type="button" disabled={saving} onClick={closeForm} className="cursor-pointer rounded-full border border-outline px-5 py-2 font-label text-label-lg">Cancel</button>
-              <button type="button" disabled={saving} onClick={save} className="cursor-pointer rounded-full bg-primary px-6 py-2 font-label text-label-lg text-on-primary disabled:opacity-50">
+              <button type="button" disabled={saving || unchanged} onClick={save} className="cursor-pointer rounded-full bg-primary px-6 py-2 font-label text-label-lg text-on-primary disabled:opacity-50">
                 {saving ? 'Saving...' : editing ? 'Save changes' : 'Add review'}
               </button>
             </div>
@@ -405,4 +404,4 @@ export const ReviewsView = ({ reviews, products, seenBeforeMs, onAdd, onUpdate, 
       )}
     </section>
   );
-};
+};  

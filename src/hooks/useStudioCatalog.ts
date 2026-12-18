@@ -510,20 +510,33 @@ export function useStudioCatalog() {
   );
 
   const deleteCategory = useCallback(
-    async (category: Category, moveTo: string) => {
+    async (category: Category, moveTo: string, deleteProducts = false) => {
       const safeId = validateId(category.id, 'categoryId');
-      const affected = moveTo ? products.filter((p) => p.category === category.name) : [];
+      const inCategory = products.filter((p) => p.category === category.name);
+      const toDelete = deleteProducts ? inCategory : [];
+      const toMove = !deleteProducts && moveTo ? inCategory : [];
       if (!uid) {
-        setProducts((prev) => prev.map((p) => (affected.some((a) => a.id === p.id) ? { ...p, category: moveTo } : p)));
+        setProducts((prev) =>
+          prev
+            .filter((p) => !toDelete.some((d) => d.id === p.id))
+            .map((p) => (toMove.some((m) => m.id === p.id) ? { ...p, category: moveTo } : p)),
+        );
         setCategories((prev) => prev.filter((c) => c.id !== safeId));
         return;
       }
       assertOnline();
       try {
-        const batch = writeBatch(db);
-        affected.forEach((p) => batch.update(doc(db, `stores/main/products`, p.id), { category: moveTo, updatedAt: serverTimestamp() }));
-        batch.delete(doc(db, `stores/main/categories`, safeId));
-        await batch.commit();
+        // Firestore allows at most 500 writes per batch, so work in chunks and delete the category last.
+        const writes: Array<(b: ReturnType<typeof writeBatch>) => void> = [
+          ...toDelete.map((p) => (b: ReturnType<typeof writeBatch>) => b.delete(doc(db, `stores/main/products`, p.id))),
+          ...toMove.map((p) => (b: ReturnType<typeof writeBatch>) => b.update(doc(db, `stores/main/products`, p.id), { category: moveTo, updatedAt: serverTimestamp() })),
+        ];
+        for (let i = 0; i < writes.length; i += 400) {
+          const chunk = writeBatch(db);
+          writes.slice(i, i + 400).forEach((w) => w(chunk));
+          await chunk.commit();
+        }
+        await deleteDoc(doc(db, `stores/main/categories`, safeId));
       } catch (err) {
         handleFirestoreError(err, OperationType.DELETE, `stores/main/categories/${safeId}`);
       }

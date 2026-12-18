@@ -43,17 +43,23 @@ interface ModalProps {
   danger?: boolean;
   busy?: boolean;
   children: React.ReactNode;
+  /** Optional extra button between Cancel and the main one (e.g. a "No" choice). */
+  secondaryLabel?: string;
+  onSecondary?: () => void;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export const Modal = ({ title, confirmLabel, danger, busy, children, onConfirm, onCancel }: ModalProps) => (
+export const Modal = ({ title, confirmLabel, danger, busy, children, secondaryLabel, onSecondary, onConfirm, onCancel }: ModalProps) => (
   <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-6">
     <div className="flex w-full max-w-md flex-col gap-4 rounded-lg border border-outline bg-surface p-6">
       <h2 className="font-headline text-title-lg">{title}</h2>
       <div className="flex flex-col gap-3 break-words font-body text-body-md">{children}</div>
-      <div className="flex justify-end gap-3">
+      <div className="flex flex-wrap justify-end gap-3">
         <button type="button" disabled={busy} onClick={onCancel} className="cursor-pointer rounded-full border border-outline px-5 py-2 font-label text-label-lg">Cancel</button>
+        {secondaryLabel && onSecondary && (
+          <button type="button" disabled={busy} onClick={onSecondary} className="cursor-pointer rounded-full border border-primary px-5 py-2 font-label text-label-lg text-primary disabled:opacity-50">{secondaryLabel}</button>
+        )}
         <button type="button" disabled={busy} onClick={onConfirm} className={`cursor-pointer rounded-full px-5 py-2 font-label text-label-lg text-white disabled:opacity-50 ${danger ? 'bg-red-600' : 'bg-primary'}`}>
           {busy ? 'Please wait...' : confirmLabel}
         </button>
