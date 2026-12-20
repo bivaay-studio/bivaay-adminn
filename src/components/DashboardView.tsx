@@ -67,7 +67,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="font-label text-label-lg text-on-surface-muted">Total Products</span>
             <Icon name="inventory_2" className="text-title-lg text-primary" />
           </div>
-          <p className="font-headline text-display-lg text-primary tabular-nums">
+          <p className="num text-display-lg text-primary">
             {loading ? '—' : products.length}
           </p>
         </div>
@@ -77,7 +77,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <span className="font-label text-label-lg text-on-surface-muted">Total Categories</span>
             <Icon name="category" className="text-title-lg text-secondary" />
           </div>
-          <p className="font-headline text-display-lg text-secondary tabular-nums">
+          <p className="num text-display-lg text-secondary">
             {loading ? '—' : categories.length}
           </p>
         </div>

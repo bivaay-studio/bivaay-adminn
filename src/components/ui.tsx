@@ -1,15 +1,10 @@
 import React, { useState } from 'react';
+import { friendly } from '../lib/errors';
 import { uploadImage } from '../lib/imageUtils';
+import { ImageCropper } from './ImageCropper';
 import { Icon } from './Icon';
 
-export function friendly(err: unknown): string {
-  const m = err instanceof Error ? err.message : String(err);
-  if (/offline|unavailable|network|failed to fetch/i.test(m)) return 'No internet connection. Nothing was saved. Check your network and try again.';
-  if (/permission/i.test(m)) return 'This account is not allowed to make changes. Sign in with an admin account.';
-  if (/quota|resource-exhausted/i.test(m)) return 'Database daily limit reached. Please try again later.';
-  if (/longer than|exceeds|too large/i.test(m)) return 'The photos are too large. Please use smaller photos.';
-  return m.startsWith('{') ? 'Something went wrong and nothing was saved. Please try again.' : m;
-}
+export { friendly };
 
 export const Notice = ({ children }: { children: React.ReactNode }) => (
   <p role="alert" className="flex items-start gap-2 rounded-md border-2 border-red-600 bg-red-50 px-4 py-3 font-body text-body-md font-semibold text-red-700">
@@ -73,6 +68,7 @@ export const CategoryCreator = ({ onCreate, onDone }: { onCreate: (name: string,
   const [image, setImage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cropFile, setCropFile] = useState<File | null>(null);
 
   const create = async () => {
     if (!name.trim()) return setError('Enter a category name.');
@@ -96,22 +92,29 @@ export const CategoryCreator = ({ onCreate, onDone }: { onCreate: (name: string,
       <div className="flex items-center gap-3">
         <label className="flex h-16 w-16 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-dashed border-outline-strong text-label-sm">
           {image ? <img src={image} alt="Category preview" className="h-full w-full object-cover" /> : 'Image *'}
-          <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+          <input type="file" accept="image/*" className="hidden" onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
-            if (!file) return;
-            try {
-              setImage(await uploadImage(file));
-              setError('');
-            } catch (err) {
-              setError(friendly(err));
-            }
+            if (file) setCropFile(file);
           }} />
         </label>
         <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void create(); } }} placeholder="New category name" aria-label="New category name" className="min-w-0 flex-1 rounded-md border border-outline px-3 py-2" />
         <button type="button" disabled={busy} onClick={create} className="shrink-0 cursor-pointer rounded-full bg-primary px-4 py-2 font-label text-label-sm text-on-primary disabled:opacity-50">{busy ? 'Adding...' : 'Add'}</button>
       </div>
       {error && <Notice>{error}</Notice>}
+      {cropFile && (
+        <ImageCropper
+          file={cropFile}
+          shape="circle"
+          title="Crop category image"
+          onCancel={() => setCropFile(null)}
+          onConfirm={async (cropped) => {
+            setImage(await uploadImage(cropped));
+            setError('');
+            setCropFile(null);
+          }}
+        />
+      )}
     </div>
   );
 };

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { uploadImage } from '../lib/imageUtils';
 import { Category, Product } from '../types';
+import { ImageCropper } from './ImageCropper';
 import { SafeImage } from './SafeImage';
 import { CategoryCreator, Modal, friendly } from './ui';
 
@@ -19,6 +20,7 @@ export const CategoriesView = ({ categories, products, onCreateCategory, onSetIm
   const [step, setStep] = useState<'ask' | 'sure' | 'move'>('ask');
   const [moveTo, setMoveTo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [cropFor, setCropFor] = useState<{ cat: Category; file: File } | null>(null);
   // Newest first by default, so a category you just created is at the top.
   const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
 
@@ -88,16 +90,10 @@ export const CategoriesView = ({ categories, products, onCreateCategory, onSetIm
             <label className="shrink-0 cursor-pointer text-center">
               <SafeImage key={cat.image} src={cat.image} alt={cat.name} className="h-14 w-14 rounded-full object-cover" />
               <span className="font-label text-label-sm text-primary underline">{cat.image ? 'Change' : 'Add image'}</span>
-              <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = '';
-                if (!file) return;
-                try {
-                  await onSetImage(cat.id, await uploadImage(file));
-                  onNotify('Category image saved.');
-                } catch (err) {
-                  onNotify(friendly(err), true);
-                }
+                if (file) setCropFor({ cat, file });
               }} />
             </label>
             <div className="min-w-0 flex-1">
@@ -108,6 +104,19 @@ export const CategoriesView = ({ categories, products, onCreateCategory, onSetIm
           </div>
         ))}
       </div>
+      {cropFor && (
+        <ImageCropper
+          file={cropFor.file}
+          shape="circle"
+          title={`Crop image for "${cropFor.cat.name}"`}
+          onCancel={() => setCropFor(null)}
+          onConfirm={async (cropped) => {
+            await onSetImage(cropFor.cat.id, await uploadImage(cropped));
+            setCropFor(null);
+            onNotify('Category image saved.');
+          }}
+        />
+      )}
       {target && !count && (
         <Modal danger busy={busy} title="Delete category?" confirmLabel="Delete category" onConfirm={confirm} onCancel={close}>
           <p>Are you sure you want to delete &ldquo;{target.name}&rdquo;?</p>

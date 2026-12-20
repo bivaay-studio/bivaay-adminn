@@ -36,7 +36,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
             <div className="min-w-0">
               <ProductName name={product.name} />
               <p className="font-body text-body-sm text-on-surface-muted">{product.category}</p>
-              <p className="font-title text-title-md text-primary">₹{product.price}</p>
+              <p className="num text-title-md text-primary">₹{product.price}</p>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 font-label text-label-sm">
@@ -117,7 +117,7 @@ export const ProductTable: React.FC<ProductTableProps> = ({
                 <td className="py-3 px-4 font-body text-body-sm text-on-surface-muted whitespace-nowrap">
                   {product.category}
                 </td>
-                <td className="py-3 px-4 font-title text-title-md text-primary tabular-nums whitespace-nowrap">
+                <td className="py-3 px-4 num text-title-md text-primary whitespace-nowrap">
                   ₹{product.price}
                 </td>
                 <td className="py-3 px-4 whitespace-nowrap">

@@ -73,13 +73,13 @@ export function SettingsView({ settings, loading, onSave, onNotify }: SettingsVi
           onChange={(e) => setWhatsapp(e.target.value)}
           placeholder="e.g. 91 98765 43210"
           aria-invalid={Boolean(numberError)}
-          className={input}
+          className={`${input} num`}
         />
         {numberError ? (
           <span className="font-body text-body-sm text-red-700">{numberError}</span>
         ) : normalized ? (
           <span className="font-body text-body-sm text-on-surface-muted">
-            Customers will chat with <strong>{formatWhatsApp(normalized)}</strong>.{' '}
+            Customers will chat with <strong className="num">{formatWhatsApp(normalized)}</strong>.{' '}
             <a href={whatsAppLink(normalized)} target="_blank" rel="noopener noreferrer" className="text-primary underline">
               Test it
             </a>
@@ -94,7 +94,7 @@ export function SettingsView({ settings, loading, onSave, onNotify }: SettingsVi
       <label className="flex flex-col gap-1.5">
         <span className="font-label text-label-lg">Contact email (optional)</span>
         <input type="email" value={email} maxLength={120} onChange={(e) => setEmail(e.target.value)} placeholder="hello@yourstudio.com" className={input} />
-        <span className="font-body text-body-sm text-on-surface-muted">Shown in the shop footer and on the Contact page. Leave empty to hide it.</span>
+        <span className="font-body text-body-sm text-on-surface-muted">Shown to customers in the shop footer and on the Contact page as a clickable email link, so they can write to you. The shop never sends emails from it. Leave empty to hide it.</span>
       </label>
 
       {error && <Notice>{error}</Notice>}

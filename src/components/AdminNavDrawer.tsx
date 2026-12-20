@@ -83,7 +83,7 @@ export function AdminNavDrawer({ items, active, email, displayName, onSelect, on
                     <span className="font-label text-label-lg">{item.label}</span>
                   </span>
                   {item.badge ? (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 font-label text-label-sm text-on-secondary tabular-nums">{item.badge}</span>
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 num text-label-sm text-on-secondary">{item.badge}</span>
                   ) : (
                     <Icon name="chevron_right" className={`text-title-md ${on ? '' : 'text-on-surface-muted'}`} />
                   )}

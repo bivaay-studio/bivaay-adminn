@@ -253,7 +253,7 @@ export default function App() {
                   <Icon name={item.icon} className="text-title-md" />
                   <span className="flex-1">{item.label}</span>
                   {item.badge ? (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 font-label text-label-sm text-on-secondary tabular-nums">{item.badge}</span>
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1.5 num text-label-sm text-on-secondary">{item.badge}</span>
                   ) : null}
                 </button>
               );

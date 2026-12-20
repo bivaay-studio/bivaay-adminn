@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { uploadImage } from '../lib/imageUtils';
 import { Category, DEFAULT_GIFT_PRICE, DEFAULT_SHIPPING_PRICE, Product, ProductDraft, VALIDATION_LIMITS } from '../types';
+import { ImageCropper, PRODUCT_ASPECT } from './ImageCropper';
 import { SafeImage } from './SafeImage';
 import { OptionsEditor, OptionRow, optionsError, parseOptions, serializeOptions } from './OptionsEditor';
 import { CategoryCreator, Loader, Modal, Notice, friendly } from './ui';
@@ -39,6 +40,7 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
   const [imgError, setImgError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [crop, setCrop] = useState<{ slot: 0 | 1 | 2; file: File } | null>(null);
 
   useEffect(() => {
     if (editingProduct) {
@@ -81,19 +83,20 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
     && Number(giftPrice) === editingProduct.giftPrice && Number(shippingPrice) === editingProduct.shippingPrice && snapshot(name, category, price, description, rows, images) ===
     snapshot(editingProduct.name, editingProduct.category, String(editingProduct.price), editingProduct.description ?? '', parseOptions(editingProduct.options), editingProduct.images);
 
-  const handleImageUpload = async (slot: 0 | 1 | 2, file?: File | null) => {
-    if (!file) return;
-    try {
-      const compressed = await uploadImage(file);
-      setImages((prev) => {
-        const next: [string, string, string] = [...prev] as [string, string, string];
-        next[slot] = compressed;
-        return next;
-      });
-      setImgError(null);
-    } catch (err) {
-      setImgError(friendly(err));
-    }
+  // A picked photo opens the crop dialog first; only the cropped result is uploaded and kept.
+  const handleImageUpload = (slot: 0 | 1 | 2, file?: File | null) => {
+    if (file) setCrop({ slot, file });
+  };
+
+  const applyCropped = async (slot: 0 | 1 | 2, cropped: File) => {
+    const url = await uploadImage(cropped);
+    setImages((prev) => {
+      const next: [string, string, string] = [...prev] as [string, string, string];
+      next[slot] = url;
+      return next;
+    });
+    setImgError(null);
+    setCrop(null);
   };
 
   const handleRemoveImage = (slot: 0 | 1 | 2) => {
@@ -239,7 +242,7 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="799"
-              className="w-full pl-9 pr-4 py-2.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              className="w-full pl-9 pr-4 py-2.5 rounded-md bg-surface border border-outline num text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
@@ -266,7 +269,7 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
                 required
                 value={giftPrice}
                 onChange={(e) => setGiftPrice(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                className="w-full pl-9 pr-4 py-2.5 rounded-md bg-surface border border-outline num text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
             <span className="font-body text-body-sm text-on-surface-muted">Bivaay ribbon wrap + handwritten card. Charged only if the customer ticks it.</span>
@@ -286,7 +289,7 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
                 required
                 value={shippingPrice}
                 onChange={(e) => setShippingPrice(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-md bg-surface border border-outline font-body text-body-md text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                className="w-full pl-9 pr-4 py-2.5 rounded-md bg-surface border border-outline num text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
             <span className="font-body text-body-sm text-on-surface-muted">Charged once for this product, whatever the quantity.</span>
@@ -301,7 +304,7 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
               Product Images <span className="text-secondary">*</span>
             </span>
             <span className="font-body text-body-sm text-on-surface-muted">
-              1 Main (required) + up to 2 Additional
+              1 Main (required) + up to 2 Additional. Each photo is cropped to the shop frame.
             </span>
           </div>
 
@@ -321,7 +324,7 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
                   >
                     {title}
                   </span>
-                  <div className="aspect-square rounded-sm overflow-hidden bg-surface border border-outline flex items-center justify-center relative">
+                  <div style={{ aspectRatio: PRODUCT_ASPECT }} className="rounded-sm overflow-hidden bg-surface border border-outline flex items-center justify-center relative">
                     {src ? (
                       <SafeImage
                         src={src}
@@ -345,7 +348,7 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      void handleImageUpload(idx, file);
+                      handleImageUpload(idx, file);
                       e.target.value = '';
                     }}
                   />
@@ -408,6 +411,15 @@ export const ProductFormView: React.FC<ProductFormViewProps> = ({
           </button>
         </div>
       </form>
+      {crop && (
+        <ImageCropper
+          file={crop.file}
+          shape="rect"
+          title="Crop product photo"
+          onCancel={() => setCrop(null)}
+          onConfirm={(cropped) => applyCropped(crop.slot, cropped)}
+        />
+      )}
       {confirming && (
         <Modal title="Save changes?" confirmLabel="Yes, save" busy={saving} onConfirm={save} onCancel={() => setConfirming(false)}>
           <p>Update &ldquo;{name}&rdquo; with your changes?</p>

@@ -104,6 +104,14 @@
   font-weight: 500;
 }
 
+/* Numbers: plain upright (lining) digits, bold. Playfair Display's default digits are old-style and uneven. */
+body { font-variant-numeric: lining-nums; }
+.num {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 /* Base size for any text that has no size class (inputs, selects, plain paragraphs). */
 body { font-size: 16px; }
 

@@ -120,7 +120,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                   <h3 className="font-headline text-title-lg text-on-surface">{product.name}</h3>
                 </div>
                 <div className="pt-2 flex items-center justify-between border-t border-outline">
-                  <span className="font-title text-title-lg text-primary tabular-nums">
+                  <span className="num text-title-lg text-primary">
                     ₹{product.price}
                   </span>
                   <span className="font-label text-label-sm text-primary group-hover:underline">
@@ -193,7 +193,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 <h3 id="storefront-modal-title" className="font-headline text-headline-md text-primary">
                   {selectedProduct.name}
                 </h3>
-                <span className="font-title text-title-lg text-primary tabular-nums shrink-0">
+                <span className="num text-title-lg text-primary shrink-0">
                   ₹{selectedProduct.price}
                 </span>
               </div>
